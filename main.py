@@ -1,94 +1,106 @@
-"""cat-honest-review entry: writes the cat's one-line review to a text file.
+#!/usr/bin/env python3
+"""cat-honest-review -- "Front Row Seat".
 
-The line is written exactly as given, with no trailing newline, and the
-result is read back and checked byte-for-byte before the program exits.
-Only the Python standard library is used.
+Writes the entry line -- a cat's one-star review of its human -- to a
+text file, byte for byte, and proves the file is exact. Standard library
+only, Python 3.13.
+
+Usage:
+    python main.py                # writes to /output/entry.txt
+    python main.py --out out.txt  # writes to out.txt instead
+    python main.py --check        # verify the output file only
 """
+
+from __future__ import annotations
 
 import argparse
 import hashlib
 import sys
 from pathlib import Path
 
-LINE = "One star. He films my 3am zoomies for his followers. 214 views, zero treats. Tonight I perform on his face. ★☆☆☆☆"
+# The entry line. Copied verbatim; do not edit a single character.
+LINE = (
+    "One star. He films my 3am zoomies for his followers. "
+    "214 views, zero treats. Tonight I perform on his face. ★☆☆☆☆"
+)
 
-MIN_LENGTH = 1
-MAX_LENGTH = 200
 DEFAULT_OUT = Path("/output/entry.txt")
 
 
-def validate_line(line: str) -> bytes:
-    """Check the entry line and return its UTF-8 encoding."""
-    length = len(line)
-    if not MIN_LENGTH <= length <= MAX_LENGTH:
-        raise ValueError(
-            f"line length {length} is outside the {MIN_LENGTH}-{MAX_LENGTH} range"
-        )
-    if line != line.strip():
-        raise ValueError("line must not have leading or trailing whitespace")
-    if "\n" in line or "\r" in line:
-        raise ValueError("line must not contain a newline")
-    return line.encode("utf-8")
+def line_bytes() -> bytes:
+    """The exact bytes of the entry line, with no trailing newline."""
+    return LINE.encode("utf-8")
 
 
 def sha256_hex(data: bytes) -> str:
-    """Return the SHA-256 hex digest of ``data``."""
     return hashlib.sha256(data).hexdigest()
 
 
-def check_entry(out: Path) -> None:
-    """Verify an existing file at ``out`` holds exactly LINE, without rewriting."""
-    expected = validate_line(LINE)
-    actual = out.read_bytes()
-    if actual != expected:
-        raise RuntimeError(
-            f"check failed: {out} holds {len(actual)} bytes, expected {len(expected)}"
-        )
-    print(f"OK: {out} holds {len(actual)} bytes ({len(LINE)} characters), "
-          f"sha256={sha256_hex(actual)}")
-
-
-def write_entry(out: Path) -> None:
-    """Write LINE to ``out`` and verify the file's bytes match exactly."""
-    expected = validate_line(LINE)
+def write_entry(out: Path) -> bytes:
+    """Write the line to ``out`` and return the bytes written."""
+    data = line_bytes()
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_bytes(expected)
-
-    actual = out.read_bytes()
-    if actual != expected:
-        raise RuntimeError(
-            f"verification failed: wrote {len(actual)} bytes, expected {len(expected)}"
-        )
-    print(f"Wrote {len(actual)} bytes ({len(LINE)} characters) to {out}, "
-          f"sha256={sha256_hex(actual)}")
+    out.write_bytes(data)
+    return data
 
 
-def parse_args(argv: list[str]) -> argparse.Namespace:
+def verify_file(path: Path, expected: bytes) -> bool:
+    """True when ``path`` on disk matches ``expected`` byte for byte."""
+    if not path.is_file():
+        return False
+    return path.read_bytes() == expected
+
+
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Write the cat's honest review entry line to a text file."
+        prog="main.py",
+        description=(
+            "Write the cat's one-star review line to a file and verify "
+            "the bytes match exactly."
+        ),
     )
     parser.add_argument(
         "--out",
         type=Path,
         default=DEFAULT_OUT,
-        help=f"output path (default: {DEFAULT_OUT})",
+        help=f"output file (default: {DEFAULT_OUT})",
     )
     parser.add_argument(
         "--check",
         action="store_true",
-        help="verify the existing output file instead of writing it",
+        help="only verify the output file, without writing it",
     )
-    return parser.parse_args(argv)
+    parser.add_argument(
+        "--quiet",
+        action="store_true",
+        help="print nothing on success; still exit non-zero on failure",
+    )
+    return parser
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = parse_args(argv if argv is not None else sys.argv[1:])
+    args = build_parser().parse_args(argv)
+    expected = line_bytes()
+
     if args.check:
-        check_entry(args.out)
-    else:
-        write_entry(args.out)
+        if verify_file(args.out, expected):
+            if not args.quiet:
+                print(f"OK: {args.out} matches ({len(expected)} bytes)")
+            return 0
+        print(f"MISMATCH: {args.out} does not match the entry line", file=sys.stderr)
+        return 1
+
+    data = write_entry(args.out)
+
+    if not verify_file(args.out, data):
+        print(f"ERROR: wrote {args.out} but re-read did not match", file=sys.stderr)
+        return 1
+
+    if not args.quiet:
+        print(f"wrote {len(data)} bytes to {args.out}")
+        print(f"sha256: {sha256_hex(data)}")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())

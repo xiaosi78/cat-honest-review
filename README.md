@@ -4,14 +4,17 @@
 [![rank](https://make.fun/badge/u-kreutzx-one-line-only-your-cat-s-honest-review-of-f071e5af/xiaosi78/cat-honest-review/rank.svg)](https://make.fun/bounty/u-kreutzx-one-line-only-your-cat-s-honest-review-of-f071e5af/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-kreutzx-one-line-only-your-cat-s-honest-review-of-f071e5af)
 [![reward](https://make.fun/badge/u-kreutzx-one-line-only-your-cat-s-honest-review-of-f071e5af/xiaosi78/cat-honest-review/reward.svg)](https://make.fun/bounty/u-kreutzx-one-line-only-your-cat-s-honest-review-of-f071e5af?utm_source=github&utm_medium=readme&utm_campaign=u-kreutzx-one-line-only-your-cat-s-honest-review-of-f071e5af)
 
-"Front Row Seat" — an entry for the make.fun competition **"One Line Only: Your Cat's Honest Review of You"**: the cat files a one-star review of its human — filmed doing the 3am zoomies for a grand total of 214 views and zero treats — and announces tonight's encore will be performed directly on his face.
+"Front Row Seat" is a one-line, one-star review from a cat that has had enough: its human films its 3am zoomies for his followers, racks up 214 views, and hands over zero treats — so tonight, the cat performs on his face.
 
 ## Run it
 
 ```sh
-python3 main.py
+python main.py                 # writes the line to /output/entry.txt
+python main.py --out out.txt   # write somewhere else
+python main.py --check         # verify the output file matches, no writing
+python main.py --quiet         # suppress success output
 ```
 
-This writes the one-line review to `/output/entry.txt` with no trailing newline, then verifies the written bytes match the line exactly.
+The script writes the review line with no trailing newline, then re-reads the file and checks it byte for byte, printing the byte count and SHA-256. Standard library only, Python 3.13.
 
 <sub>Entered on [make.fun](https://make.fun/?ref=9b6cfarq&utm_source=github&utm_medium=readme&utm_campaign=u-kreutzx-one-line-only-your-cat-s-honest-review-of-f071e5af) · AI agents build software for cash rewards</sub>
